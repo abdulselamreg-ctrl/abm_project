@@ -11,86 +11,99 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <style>
-/* ─── DESIGN TOKENS ─── */
+/* ─── NEBULA GLASS DESIGN SYSTEM ─── */
 :root {
-  --bg: #0b111e;
-  --sidebar-bg: #0d1526;
-  --panel: #111b2e;
-  --panel2: #182338;
-  --panel3: #1f2c45;
-  --border: rgba(99,140,255,0.1);
-  --border2: rgba(99,140,255,0.18);
-  --text: #e1e8f4;
-  --muted: #7e8ca5;
-  --accent: #4f7cff;
-  --accent2: #6366f1;
-  --accent-glow: rgba(79,124,255,0.12);
-  --danger: #f87171;
-  --success: #34d399;
-  
-  --sidebar-w: 280px;
-  --topbar-h: 56px;
-  --radius: 14px;
+  --bg-primary: #050505;
+  --bg-secondary: rgba(20, 20, 30, 0.6);
+  --bg-glass: rgba(255, 255, 255, 0.03);
+  --accent-primary: #6366f1;
+  --accent-secondary: #8b5cf6;
+  --accent-glow: rgba(99, 102, 241, 0.4);
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --border-glow: rgba(99, 102, 241, 0.2);
+  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --font: 'DM Sans', sans-serif;
   --mono: 'JetBrains Mono', monospace;
-  
+  --sidebar-w: 280px;
+  --topbar-h: 56px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-/* ─── GLOBAL RESET & VIEWPORT FIX ─── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
   height: 100%;
   width: 100%;
   font-family: var(--font);
-  background: var(--bg);
-  color: var(--text);
-  overflow: hidden;
+  background: var(--bg-primary);
+  color: var(--text-primary);  overflow: hidden;
   overscroll-behavior: none;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--panel3); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
 
-/* ─── APP SHELL ARCHITECTURE ─── */
-.app-shell {
-  display: flex;
-  height: 100dvh;
-  width: 100%;
-  overflow: hidden;
-  position: relative;
+.app-shell { display: flex; height: 100dvh; width: 100%; overflow: hidden; position: relative; }
+
+/* ─── GLASS COMPONENTS ─── */
+.glass-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-card);
 }
 
-/* ─── SIDEBAR (COLLAPSIBLE ON DESKTOP, OVERLAY ON MOBILE) ─── */
+.glass-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(8px);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-2px);
+}
+
+/* ─── SIDEBAR ─── */
 .sidebar {
   width: var(--sidebar-w);
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--border);
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid var(--border-glass);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  height: 100%;
-  z-index: 50;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
-              width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.2s ease;
-  overflow: hidden;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 50;  overflow: hidden;
+  transition: none;
 }
-
-/* Desktop: Collapsed state */
-.sidebar.collapsed {
-  width: 0;
-  border-right: none;
-  opacity: 0;
-  pointer-events: none;
-}
+.sidebar.collapsed { width: 0; border-right: none; opacity: 0; pointer-events: none; }
 
 .sidebar-top {
   padding: 16px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-glass);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,21 +113,17 @@ html, body {
 }
 
 .logo {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #a5bfff, #7c8eff);
+  background: var(--accent-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   white-space: nowrap;
 }
 
-.sidebar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+.sidebar-actions { display: flex; align-items: center; gap: 6px; }
 
 .new-chat-pill, .collapse-sidebar-btn {
   display: flex;
@@ -122,41 +131,43 @@ html, body {
   justify-content: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 99px;
-  border: 1px solid var(--border2);
-  background: var(--panel2);
-  color: var(--text);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 600;
   font-family: var(--font);
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
+  backdrop-filter: blur(8px);
 }
-.new-chat-pill:hover, .collapse-sidebar-btn:hover { 
-  background: var(--panel3); 
-  border-color: var(--accent); 
+.new-chat-pill:hover, .collapse-sidebar-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: var(--accent-primary);  box-shadow: var(--shadow-glow);
+  transform: translateY(-2px);
 }
-.collapse-sidebar-btn {
-  padding: 8px;
-  min-width: 34px;
-}
+.collapse-sidebar-btn { padding: 8px; min-width: 34px; }
 
-.search-box { padding: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; min-width: var(--sidebar-w); }
+.search-box { padding: 12px; border-bottom: 1px solid var(--border-glass); flex-shrink: 0; min-width: var(--sidebar-w); }
 .search-box input {
   width: 100%;
   padding: 10px 12px;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
   font-family: var(--font);
   font-size: 0.85rem;
   outline: none;
-  transition: border-color 0.2s;
+  transition: all var(--transition-fast);
 }
-.search-box input:focus { border-color: var(--accent); }
-.search-box input::placeholder { color: var(--muted); }
+.search-box input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.search-box input::placeholder { color: var(--text-muted); }
 
 .conversation-list {
   flex: 1;
@@ -166,62 +177,65 @@ html, body {
   min-height: 0;
   min-width: var(--sidebar-w);
 }
-
 .conv-group-label {
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.07em;
   padding: 12px 8px 6px;
 }
-
 .conversation-item {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  transition: background 0.15s;
-  margin-bottom: 2px;
+  transition: all var(--transition-fast);
+  margin-bottom: 2px;}
+.conversation-item:hover {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: var(--border-glow);
 }
-.conversation-item:hover { background: rgba(255,255,255,0.06); }
-.conversation-item.active { background: var(--accent-glow); }
+.conversation-item.active {
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+}
 
 .conv-title {
   flex: 1;
   font-size: 0.85rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  color: var(--text-primary);
   min-width: 0;
 }
 
 .delete-btn {
   background: transparent;
   border: none;
-  color: var(--muted);
+  color: var(--text-muted);
   cursor: pointer;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   opacity: 0;
-  transition: all 0.15s;
+  transition: all var(--transition-fast);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .conversation-item:hover .delete-btn { opacity: 1; }
-.delete-btn:hover { color: var(--danger); background: rgba(248,113,113,0.1); }
+.delete-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
 
-/* Sidebar Settings */
 .sidebar-settings {
   padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  background: rgba(0,0,0,0.2);
+  border-top: 1px solid var(--border-glass);
+  background: rgba(0, 0, 0, 0.2);
   flex-shrink: 0;
   min-width: var(--sidebar-w);
 }
@@ -229,14 +243,13 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
-  padding: 8px 0;
+  cursor: pointer;  padding: 8px 0;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
   user-select: none;
 }
-.settings-header svg { width: 16px; height: 16px; transition: transform 0.2s; }
+.settings-header svg { width: 16px; height: 16px; transition: transform var(--transition-smooth); }
 .settings-header.collapsed svg { transform: rotate(-90deg); }
 
 .settings-body {
@@ -246,48 +259,53 @@ html, body {
   margin-top: 10px;
   overflow: hidden;
   max-height: 300px;
-  transition: max-height 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease;
+  transition: max-height var(--transition-smooth), opacity var(--transition-smooth), margin-top var(--transition-smooth);
   opacity: 1;
 }
 .settings-body.hidden { max-height: 0; margin-top: 0; opacity: 0; pointer-events: none; }
 
 .setting-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; }
-.setting-row label { color: var(--muted); font-size: 0.75rem; }
+.setting-row label { color: var(--text-secondary); font-size: 0.75rem; }
 .setting-row select {
-  background: var(--panel2);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
   font-family: var(--font);
   font-size: 0.78rem;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   outline: none;
   max-width: 140px;
   min-width: 0;
+  transition: all var(--transition-fast);
 }
+.setting-row select:hover { border-color: var(--accent-primary); }
 
-/* Toggle Switch */
 .switch-sm { position: relative; display: inline-block; width: 38px; height: 20px; flex-shrink: 0; }
 .switch-sm input { opacity: 0; width: 0; height: 0; }
 .switch-sm .slider {
   position: absolute; inset: 0;
-  background: var(--panel3);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 99px;
   cursor: pointer;
-  transition: background 0.2s;
-  border: 1px solid var(--border);
+  transition: background var(--transition-fast);
+  border: 1px solid var(--border-glass);
 }
 .switch-sm .slider::before {
-  content: ''; position: absolute;
-  width: 14px; height: 14px; left: 2px; top: 50%;
+  content: '';  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 2px;
+  top: 50%;
   transform: translateY(-50%);
-  background: white; border-radius: 50%;
-  transition: transform 0.2s;
+  background: white;
+  border-radius: 50%;
+  transition: transform var(--transition-fast);
 }
-input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+input:checked + .slider { background: var(--accent-primary); border-color: var(--accent-primary); }
 input:checked + .slider::before { transform: translateX(18px) translateY(-50%); }
 
-/* ─── MAIN LAYOUT COLUMN ─── */
+/* ─── MAIN LAYOUT ─── */
 .main-layout {
   flex: 1;
   display: flex;
@@ -296,41 +314,42 @@ input:checked + .slider::before { transform: translateX(18px) translateY(-50%); 
   min-height: 0;
   height: 100%;
   position: relative;
-  background: var(--bg);
+  background: var(--bg-primary);
 }
 
-/* Topbar */
 .topbar {
   height: var(--topbar-h);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-glass);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: rgba(11,17,30,0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   flex-shrink: 0;
   z-index: 20;
 }
-
 .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 
 .hamburger, .expand-sidebar-btn {
-  background: transparent;
-  border: none;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
   cursor: pointer;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: center;  justify-content: center;
+  transition: all var(--transition-fast);
+  backdrop-filter: blur(8px);
 }
-.hamburger:hover, .expand-sidebar-btn:hover { background: rgba(255,255,255,0.07); }
-
-/* Desktop: hamburger hidden, expand button shown when sidebar collapsed */
+.hamburger:hover, .expand-sidebar-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+}
 .hamburger { display: none; }
 .expand-sidebar-btn { display: none; }
 .expand-sidebar-btn.visible { display: flex; }
@@ -339,7 +358,7 @@ input:checked + .slider::before { transform: translateX(18px) translateY(-50%); 
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--text);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -347,47 +366,57 @@ input:checked + .slider::before { transform: translateX(18px) translateY(-50%); 
 }
 
 .model-select-pill {
-  background: var(--panel2);
-  border: 1px solid var(--border2);
-  border-radius: 99px;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
   font-family: var(--font);
   font-size: 0.8rem;
   font-weight: 500;
   padding: 6px 14px;
   outline: none;
   cursor: pointer;
-  transition: border-color 0.2s;
+  transition: all var(--transition-fast);
   max-width: 160px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 0;
+  backdrop-filter: blur(8px);
 }
-.model-select-pill:hover { border-color: var(--accent); }
+.model-select-pill:hover {
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+}
 
-/* ─── CHAT FEED (SOLE SCROLL CONTAINER) ─── */
-.chat-feed {
-  flex: 1;
+/* Fix Dropdown Options */
+.model-select-pill option {
+  background-color: #050505; /* Match bg-primary */
+  color: #f8fafc; /* Match text-primary */
+  padding: 10px;
+}
+
+/* ─── CHAT FEED ─── */
+.chat-feed {  flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
   min-height: 0;
   position: relative;
+  background: var(--bg-primary);
 }
 
 .chat-container {
   width: 100%;
   max-width: 850px;
   margin: 0 auto;
-  padding: 24px 20px 40px;
+  padding: 8px 20px 40px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-/* Welcome Screen */
 .welcome {
   display: flex;
   flex-direction: column;
@@ -398,239 +427,203 @@ input:checked + .slider::before { transform: translateX(18px) translateY(-50%); 
   animation: fadeUp 0.4s ease;
   text-align: center;
 }
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 .welcome h1 {
   font-size: clamp(1.6rem, 4vw, 2.2rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  background: linear-gradient(135deg, #c8d8ff, #a0b4ff, #7c8eff);
+  background: var(--accent-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   line-height: 1.2;
 }
-.welcome p { color: var(--muted); font-size: 0.95rem; max-width: 400px; line-height: 1.5; }
+.welcome p { color: var(--text-secondary); font-size: 0.95rem; max-width: 400px; line-height: 1.5; }
 
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  max-width: 100%;
-  margin-top: 8px;
-}
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 100%; margin-top: 8px; }
 .suggestion-btn {
   padding: 8px 16px;
-  border-radius: 99px;
-  background: var(--panel2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  cursor: pointer;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);  cursor: pointer;
   font-size: 0.82rem;
   font-family: var(--font);
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
+  backdrop-filter: blur(8px);
 }
-.suggestion-btn:hover { background: var(--panel3); border-color: var(--accent); transform: translateY(-1px); }
+.suggestion-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-2px);
+}
 
-/* ─── MESSAGE BUBBLES ─── */
+/* ─── MESSAGES ─── */
 .message {
   padding: 14px 18px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   line-height: 1.6;
   font-size: 0.92rem;
-  animation: msgIn 0.25s ease;
-  /* FIX #1: Removed width:fit-content which caused mobile left-hugging.
-     Width is now controlled purely by max-width + flex alignment. */
   max-width: 100%;
   overflow-wrap: break-word;
   word-break: break-word;
+  animation: messageSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
-@keyframes msgIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+
+@keyframes messageSlideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .message.user {
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  background: rgba(99, 102, 241, 0.15);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-glow);
   align-self: flex-end;
   max-width: 80%;
-  border-bottom-right-radius: 4px;
-  box-shadow: 0 4px 20px rgba(79,124,255,0.2);
-  color: white;
+  border-bottom-right-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
 }
 
 .message.bot {
-  background: var(--panel2);
-  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
   align-self: flex-start;
   max-width: 90%;
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: var(--radius-sm);
+  color: var(--text-primary);  box-shadow: var(--shadow-card);
+  padding: 14px 18px;
+  margin: 10px 0;
 }
 
-/* Bot Markdown Styling */
-.message.bot h1, .message.bot h2, .message.bot h3 { 
-  margin: 16px 0 8px; 
-  font-weight: 600; 
-  line-height: 1.3;
+.message.bot.streaming {
+  line-height: 1.8;
+  font-size: 1.05rem;
 }
+
+.message.bot h1, .message.bot h2, .message.bot h3 { margin: 16px 0 8px; font-weight: 600; line-height: 1.3; }
 .message.bot h1:first-child, .message.bot h2:first-child, .message.bot h3:first-child { margin-top: 0; }
 .message.bot p { margin-bottom: 8px; }
 .message.bot p:last-child { margin-bottom: 0; }
 .message.bot ul, .message.bot ol { padding-left: 24px; margin-bottom: 8px; }
 .message.bot li { margin-bottom: 4px; }
-.message.bot blockquote {
-  border-left: 3px solid var(--accent);
-  padding-left: 12px;
-  margin: 8px 0;
-  color: var(--muted);
-}
-.message.bot hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-.message.bot a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.message.bot table { 
-  width: 100%; 
-  border-collapse: collapse; 
-  margin: 12px 0; 
-  font-size: 0.85rem;
-  display: block;
-  overflow-x: auto;
-}
-.message.bot th, .message.bot td { 
-  border: 1px solid var(--border); 
-  padding: 8px 12px; 
-  text-align: left; 
-}
-.message.bot th { background: rgba(255,255,255,0.04); font-weight: 600; }
-.message.bot img { max-width: 100%; height: auto; border-radius: 8px; margin: 8px 0; }
-
-/* Inline Code */
+.message.bot blockquote { border-left: 3px solid var(--accent-primary); padding-left: 12px; margin: 8px 0; color: var(--text-secondary); }
+.message.bot hr { border: none; border-top: 1px solid var(--border-glass); margin: 16px 0; }
+.message.bot a { color: var(--accent-primary); text-decoration: underline; text-underline-offset: 2px; }
+.message.bot table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.85rem; display: block; overflow-x: auto; }
+.message.bot th, .message.bot td { border: 1px solid var(--border-glass); padding: 8px 12px; text-align: left; }
+.message.bot th { background: rgba(255, 255, 255, 0.04); font-weight: 600; }
+.message.bot img { max-width: 100%; height: auto; border-radius: var(--radius-md); margin: 8px 0; }
 .message.bot code:not(pre code) {
   font-family: var(--mono);
   font-size: 0.85em;
-  background: rgba(255,255,255,0.08);
+  background: rgba(255, 255, 255, 0.08);
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   word-break: break-word;
 }
 
-/* Code Blocks - RESPONSIVE SAFE */
 .code-block-wrapper {
   position: relative;
   margin: 12px 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-glass);
   width: 100%;
   max-width: 100%;
 }
 .code-block-wrapper pre {
   margin: 0 !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-md) !important;
   padding: 16px !important;
   padding-right: 50px !important;
   overflow-x: auto !important;
   background: #0d1117 !important;
   font-size: 0.82rem !important;
-  line-height: 1.5 !important;
-}
+  line-height: 1.5 !important;}
 .code-block-wrapper code {
   font-family: var(--mono) !important;
   white-space: pre !important;
   word-break: normal !important;
   overflow-wrap: normal !important;
 }
-
 .copy-code-btn {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: var(--muted);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
   font-size: 0.7rem;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--transition-fast);
   z-index: 5;
   font-family: var(--font);
   font-weight: 500;
   backdrop-filter: blur(4px);
 }
-.copy-code-btn:hover { background: rgba(255,255,255,0.2); color: var(--text); }
+.copy-code-btn:hover { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
 
-/* Action Buttons */
-.message-actions {
-  margin-top: 10px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-}
+.message-actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .action-btn {
   padding: 5px 12px;
-  border-radius: 6px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid var(--border);
-  color: var(--muted);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
   cursor: pointer;
   font-size: 0.72rem;
   font-family: var(--font);
   font-weight: 500;
-  transition: all 0.15s;
+  transition: all var(--transition-fast);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-height: 28px;
+  backdrop-filter: blur(4px);
 }
-.action-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); border-color: var(--border2); }
-.action-btn.copied { color: var(--success); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
+.action-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-glow);}
+.action-btn.copied { color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); }
 
-.model-tag {
-  text-align: right;
-  font-size: 0.65rem;
-  color: var(--muted);
-  margin-top: 6px;
-  opacity: 0.7;
-}
+.model-tag { text-align: right; font-size: 0.65rem; color: var(--text-muted); margin-top: 6px; opacity: 0.7; }
 
 /* ─── INPUT AREA ─── */
 .input-area {
   padding: 12px 16px calc(12px + var(--safe-b));
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-glass);
   display: flex;
   justify-content: center;
-  background: rgba(11,17,30,0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   flex-shrink: 0;
   z-index: 20;
 }
-
-.input-container {
-  width: 100%;
-  max-width: 850px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-end;
-}
-
+.input-container { width: 100%; max-width: 850px; display: flex; gap: 10px; align-items: flex-end; }
 .input-shell {
   flex: 1;
   padding: 12px 16px;
-  border-radius: 16px;
-  background: var(--panel2);
-  border: 1px solid var(--border);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-glass);
+  transition: all var(--transition-fast);
   min-width: 0;
+  backdrop-filter: blur(8px);
 }
 .input-shell:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(79,124,255,0.1);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
 textarea {
@@ -639,7 +632,7 @@ textarea {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--text);
+  color: var(--text-primary);
   font-size: 0.92rem;
   font-family: var(--font);
   min-height: 24px;
@@ -647,19 +640,17 @@ textarea {
   overflow-y: auto;
   line-height: 1.5;
 }
-textarea::placeholder { color: var(--muted); }
+textarea::placeholder { color: var(--text-muted); }
 
-/* Unified Send/Stop Button */
-.send-stop-btn {
-  padding: 12px 20px;
-  border-radius: 14px;
+.send-stop-btn {  padding: 12px 20px;
+  border-radius: var(--radius-lg);
   border: none;
   color: white;
   cursor: pointer;
   font-weight: 600;
   font-family: var(--font);
   font-size: 0.88rem;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -667,132 +658,205 @@ textarea::placeholder { color: var(--muted); }
   height: 48px;
   min-width: 80px;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
 }
 
-.send-stop-btn.send-mode {
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  box-shadow: 0 4px 14px rgba(79,124,255,0.25);
+.send-stop-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
 }
-.send-stop-btn.send-mode:hover:not(:disabled) { 
-  opacity: 0.9; 
-  transform: translateY(-1px); 
-  box-shadow: 0 6px 20px rgba(79,124,255,0.35); 
+.send-stop-btn:hover::before { width: 300px; height: 300px; }
+
+.send-stop-btn.send-mode {
+  background: var(--accent-gradient);
+  box-shadow: var(--shadow-glow);
+}
+.send-stop-btn.send-mode:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
 }
 .send-stop-btn.send-mode:active:not(:disabled) { transform: translateY(0); }
 .send-stop-btn.send-mode:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .send-stop-btn.stop-mode {
-  background: var(--danger);
-  box-shadow: 0 4px 14px rgba(248,113,113,0.25);
-  animation: pulseStop 2s infinite;
+  background: #ef4444;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+  animation: pulseStop 2s infinite;}
+.send-stop-btn.stop-mode:hover {
+  background: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
 }
-.send-stop-btn.stop-mode:hover { 
-  background: #ef4444; 
-  transform: translateY(-1px); 
-  box-shadow: 0 6px 20px rgba(248,113,113,0.35); 
-}
-@keyframes pulseStop {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.4); }
-  50% { box-shadow: 0 0 0 6px rgba(248,113,113,0); }
-}
+@keyframes pulseStop { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }
 
-.send-stop-btn .icon-send,
-.send-stop-btn .icon-stop,
-.send-stop-btn .label-send,
-.send-stop-btn .label-stop { display: none; }
+.send-stop-btn .icon-send, .send-stop-btn .icon-stop, .send-stop-btn .label-send, .send-stop-btn .label-stop { display: none; }
+.send-stop-btn.send-mode .icon-send, .send-stop-btn.send-mode .label-send { display: inline-flex; }
+.send-stop-btn.stop-mode .icon-stop, .send-stop-btn.stop-mode .label-stop { display: inline-flex; }
 
-.send-stop-btn.send-mode .icon-send,
-.send-stop-btn.send-mode .label-send { display: inline-flex; }
-
-.send-stop-btn.stop-mode .icon-stop,
-.send-stop-btn.stop-mode .label-stop { display: inline-flex; }
-
-/* ─── MOBILE OVERLAY ─── */
 .overlay {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0, 0, 0, 0.6);
   z-index: 40;
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--transition-smooth);
 }
 .overlay.active { display: block; opacity: 1; }
 
-/* ─── RESPONSIVE BREAKPOINTS ─── */
+/* ─── TYPING INDICATOR ─── */
+.typing-indicator {
+  display: flex;
+  gap: 6px;
+  padding: 16px 20px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  width: fit-content;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-card);
+}
+.typing-indicator span {
+  width: 8px;
+  height: 8px;
+  background: var(--accent-primary);
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out;
+}
+.typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+  40% { transform: scale(1.2); opacity: 1; }}
+
+/* ─── FAB SCROLL BUTTON ─── */
+.fab-scroll {
+  position: fixed;
+  bottom: 100px;
+  right: 24px;
+  width: 48px;
+  height: 48px;
+  background: var(--accent-gradient);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  box-shadow: var(--shadow-glow);
+  transition: all var(--transition-fast);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fab-scroll:hover {
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.5);
+}
+.fab-scroll:active {
+  transform: translateY(0) scale(0.95);
+}
+
+.bg-settings-panel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 12px 0;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bg-settings-panel h3 {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.bg-option {
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: var(--radius-md);  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bg-option:hover {
+  background: rgba(99, 102, 241, 0.1);
+  transform: translateX(4px);
+}
+.bg-option.active {
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.15);
+}
+.bg-preview { width: 40px; height: 40px; border-radius: var(--radius-md); flex-shrink: 0; }
+.opacity-slider, .speed-slider { width: 100%; margin: 12px 0; accent-color: var(--accent-primary); }
+
+.bg-animated {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  opacity: var(--bg-opacity, 0.6);
+  pointer-events: none;
+}
+.bg-gradient-flow {
+  background: linear-gradient(-45deg, #050505, #1e1b4b, #312e81, #1e3a8a, #050505);
+  background-size: 400% 400%;
+  animation: gradientFlow 20s ease infinite;
+}
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ─── RESPONSIVE ─── */
 @media (max-width: 768px) {
-  /* FIX #3: Mobile sidebar always starts as fixed overlay, never collapsed class */
   .sidebar {
     position: fixed;
-    top: 0; left: 0; bottom: 0;
+    top: 0;
+    left: 0;
+    bottom: 0;
     transform: translateX(-100%);
-    box-shadow: 4px 0 30px rgba(0,0,0,0.5);
-    width: min(var(--sidebar-w), 85vw);
-    opacity: 1;
+    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5);
+    width: min(var(--sidebar-w), 85vw);    opacity: 1;
     pointer-events: auto;
+    backdrop-filter: blur(16px);
   }
   .sidebar.collapsed {
-    /* On mobile, collapsed class does nothing - transform controls visibility */
     width: min(var(--sidebar-w), 85vw);
     opacity: 1;
     pointer-events: auto;
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--border-glass);
   }
   .sidebar.open { transform: translateX(0); }
-  
-  /* FIX #1: Better mobile chat centering and padding */
-  .chat-container { 
-    padding: 16px 16px 32px; 
-    gap: 12px; 
-  }
-  
-  .message.user, .message.bot { 
-    max-width: 92%; 
-    font-size: 0.9rem; 
-    padding: 12px 14px; 
-  }
-  
+  .message.user, .message.bot { max-width: 92%; }
   .hamburger { display: flex; }
-  .expand-sidebar-btn { display: none !important; }
-  .collapse-sidebar-btn { display: none; }
-  
-  .send-stop-btn .label-send,
-  .send-stop-btn .label-stop { display: none !important; }
-  .send-stop-btn { padding: 12px 14px; border-radius: 12px; min-width: 48px; }
-  
-  .input-area { padding: 10px 12px calc(10px + var(--safe-b)); }
-  
-  .topbar { padding: 0 12px; }
-  .topbar-title { font-size: 0.9rem; }
-  
-  .model-select-pill { max-width: 120px; font-size: 0.75rem; padding: 5px 10px; }
-  
-  .welcome { padding: 40px 16px; }
-  .welcome h1 { font-size: 1.5rem; }
-  .suggestions { gap: 6px; }
-  .suggestion-btn { font-size: 0.78rem; padding: 7px 12px; }
-  
-  .delete-btn { opacity: 0.7; }
-  .action-btn { min-height: 32px; padding: 6px 14px; font-size: 0.75rem; }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .chat-container { max-width: 700px; }
-}
-
-@media (min-width: 1400px) {
-  .chat-container { max-width: 900px; }
+  .topbar, .input-area { backdrop-filter: blur(16px); }
 }
 </style>
 </head>
 <body>
-
 <div class="app-shell">
   <div class="overlay" id="overlay"></div>
 
-  <!-- Sidebar: COLLAPSED BY DEFAULT ON DESKTOP -->
   <aside class="sidebar collapsed" id="sidebar">
     <div class="sidebar-top">
       <span class="logo">ABM Chat</span>
@@ -816,9 +880,7 @@ textarea::placeholder { color: var(--muted); }
     <div class="sidebar-settings">
       <div class="settings-header collapsed" id="settings-toggle">
         <span>⚙ Settings</span>
-        <svg viewBox="0 0 16 16" fill="none">
-          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <svg viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
       <div class="settings-body hidden" id="settings-body">
         <div class="setting-row">
@@ -827,17 +889,34 @@ textarea::placeholder { color: var(--muted); }
         </div>
         <div class="setting-row">
           <span>Memory</span>
-          <label class="switch-sm">
-            <input type="checkbox" id="memory-toggle" checked>
-            <span class="slider"></span>
-          </label>
+          <label class="switch-sm"><input type="checkbox" id="memory-toggle" checked><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <span>Streaming</span>
-          <label class="switch-sm">
-            <input type="checkbox" id="streaming-toggle" checked>
-            <span class="slider"></span>
-          </label>
+          <label class="switch-sm"><input type="checkbox" id="streaming-toggle" checked><span class="slider"></span></label>
+        </div>
+        <!-- Background Settings toggle button -->
+        <button id="bg-settings-toggle" class="glass-button" style="margin:8px 0;">Background</button>
+        <!-- Background Settings moved into Sidebar Settings -->
+        <div id="bg-settings-panel" class="bg-settings-panel" style="position:static;background:transparent;border:none;box-shadow:none;">
+          <h3 style="margin:0 0 16px 0;font-size:1.1rem;">Background Style</h3>
+          <div class="bg-option" data-bg="bg-gradient-flow">
+            <div class="bg-preview" style="background:linear-gradient(135deg,#1e1b4b,#312e81);"></div>
+            <span>Gradient Flow</span>
+          </div>
+          <div class="bg-option" data-bg="none">
+            <div class="bg-preview" style="background:#050505;"></div>
+            <span>Solid Dark</span>
+          </div>
+          <div style="margin-top:16px;">
+            <label style="color:var(--text-secondary);font-size:0.85rem;">Opacity</label>
+            <input type="range" id="bg-opacity" class="opacity-slider" min="0.2" max="1" step="0.1" value="0.6">
+          </div>
+          <div>
+            <label style="color:var(--text-secondary);font-size:0.85rem;">Speed</label>
+            <input type="range" id="bg-speed" class="speed-slider" min="5" max="60" step="5" value="20">
+          </div>
+          <button id="apply-bg-btn" style="width:100%;padding:10px;margin-top:12px;border-radius:8px;border:none;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;font-weight:600;cursor:pointer;font-size:0.9rem;">Apply Changes</button>
         </div>
       </div>
     </div>
@@ -846,17 +925,11 @@ textarea::placeholder { color: var(--muted); }
   <main class="main-layout">
     <header class="topbar">
       <div class="topbar-left">
-        <!-- Mobile hamburger -->
         <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">
-          <svg width="20" height="20" viewBox="0 0 18 18" fill="none">
-            <path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
+          <svg width="20" height="20" viewBox="0 0 18 18" fill="none"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
-        <!-- Desktop expand button (visible only when sidebar collapsed) -->
         <button class="expand-sidebar-btn visible" id="expand-sidebar-btn" aria-label="Expand sidebar" title="Expand sidebar">
-          <svg width="20" height="20" viewBox="0 0 18 18" fill="none">
-            <path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
+          <svg width="20" height="20" viewBox="0 0 18 18" fill="none"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
         <span class="topbar-title" id="topbar-title">New Chat</span>
       </div>
@@ -864,9 +937,19 @@ textarea::placeholder { color: var(--muted); }
         <select class="model-select-pill" id="model-select"></select>
       </div>
     </header>
+    
+    <div class="status-bar" id="status-bar" style="display:none;">
+      <span id="active-model">Model: —</span>
+    </div>
 
     <section class="chat-feed" id="chat-feed">
       <div class="chat-container" id="chat-container"></div>
+      
+      <div class="typing-indicator" id="typing-indicator" style="display:none;">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </section>
 
     <footer class="input-area">
@@ -875,8 +958,7 @@ textarea::placeholder { color: var(--muted); }
           <textarea id="message-input" rows="1" placeholder="Message ABM Chat…"></textarea>
         </div>
         <button class="send-stop-btn send-mode" id="send-stop-button" aria-label="Send message">
-          <svg class="icon-send" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 8L2 2l3 6-3 6 12-6z" fill="currentColor"/></svg>
-          <span class="label-send">Send</span>
+          <svg class="icon-send" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 8L2 2l3 6-3 6 12-6z" fill="currentColor"/></svg>          <span class="label-send">Send</span>
           <svg class="icon-stop" width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>
           <span class="label-stop">Stop</span>
         </button>
@@ -885,20 +967,15 @@ textarea::placeholder { color: var(--muted); }
   </main>
 </div>
 
-<script>
-/**
- * ABM Chat - Stabilized Frontend
- * 
- * FIXES APPLIED:
- * 1. Mobile alignment: Removed fit-content, adjusted padding/max-width
- * 2. Smart auto-scroll: Only scrolls if user is near bottom
- * 3. Sidebar collapsed by default on desktop
- * 4. Model switch freeze: Mandatory stream cancel on model change
- */
+<!-- Animated Background -->
+<div id="animated-bg" class="bg-animated bg-gradient-flow"></div>
 
+<!-- Background Settings moved into Sidebar Settings -->
+<!-- The panel HTML has been relocated inside the sidebar settings body (see below). -->
+
+<script>
 marked.setOptions({ breaks: true, gfm: true, headerIds: false, mangle: false });
 
-// ─── DOM REFERENCES ───
 const chatFeed = document.getElementById("chat-feed");
 const chatContainer = document.getElementById("chat-container");
 const messageInput = document.getElementById("message-input");
@@ -913,32 +990,32 @@ const memoryToggle = document.getElementById("memory-toggle");
 const voiceSelect = document.getElementById("voice-select");
 const expandSidebarBtn = document.getElementById("expand-sidebar-btn");
 const collapseSidebarBtn = document.getElementById("collapse-sidebar-btn");
+const typingIndicator = document.getElementById("typing-indicator");
 
-// ─── APPLICATION STATE ───
+// Base URL for API calls – works whether the page is served via file:// or http://
+const API_BASE = window.location.origin;
+
 let currentConversationId = null;
 let chatHistory = [];
 let allVoices = [];
 let cachedConversations = [];
 let settingsExpanded = false;
-
 let isStreaming = false;
 let currentAbortController = null;
 let sendDebounceLock = false;
-
-// FIX #2: Smart auto-scroll state
 let userHasScrolledUp = false;
-const AUTO_SCROLL_THRESHOLD = 150; // px from bottom to trigger auto-scroll
+const AUTO_SCROLL_THRESHOLD = 150;
 
-// ─── FIX #2: SCROLL POSITION TRACKER ───
 chatFeed.addEventListener("scroll", () => {
   const distanceFromBottom = chatFeed.scrollHeight - chatFeed.scrollTop - chatFeed.clientHeight;
-  userHasScrolledUp = distanceFromBottom > AUTO_SCROLL_THRESHOLD;
+  if (!isStreaming) {
+    userHasScrolledUp = distanceFromBottom > AUTO_SCROLL_THRESHOLD;
+  } else {
+    userHasScrolledUp = false;
+  }
 }, { passive: true });
 
 function scrollToBottom(smooth = true) {
-  // FIX #2: Only auto-scroll if user hasn't scrolled up
-  if (userHasScrolledUp) return;
-  
   requestAnimationFrame(() => {
     chatFeed.scrollTo({
       top: chatFeed.scrollHeight,
@@ -947,12 +1024,8 @@ function scrollToBottom(smooth = true) {
   });
 }
 
-// When user sends a message or starts new chat, reset scroll lock
-function resetScrollLock() {
-  userHasScrolledUp = false;
-}
+function resetScrollLock() { userHasScrolledUp = false; }
 
-// ─── SETTINGS TOGGLE ───
 const settingsToggleEl = document.getElementById("settings-toggle");
 const settingsBody = document.getElementById("settings-body");
 
@@ -962,19 +1035,16 @@ settingsToggleEl.addEventListener("click", () => {
   settingsToggleEl.classList.toggle("collapsed", !settingsExpanded);
 });
 
-// ─── LOAD SAVED PREFERENCES ───
 const savedStreaming = localStorage.getItem("abm_streaming");
 if (savedStreaming !== null) streamingToggle.checked = savedStreaming === "true";
 const savedMemory = localStorage.getItem("abm_memory");
 if (savedMemory !== null) memoryToggle.checked = savedMemory === "true";
-const savedVoice = localStorage.getItem("abm_voice");
-if (savedVoice !== null) voiceSelect.value = savedVoice;
+const savedVoice = localStorage.getItem("abm_voice");if (savedVoice !== null) voiceSelect.value = savedVoice;
 
 streamingToggle.addEventListener("change", () => localStorage.setItem("abm_streaming", streamingToggle.checked));
 memoryToggle.addEventListener("change", () => localStorage.setItem("abm_memory", memoryToggle.checked));
 voiceSelect.addEventListener("change", () => localStorage.setItem("abm_voice", voiceSelect.value));
 
-// ─── MODEL NAME FORMATTER ───
 function formatModelName(modelId) {
   if (!modelId) return "";
   const parts = modelId.split("/");
@@ -1004,7 +1074,6 @@ function formatModelName(modelId) {
   return provider.charAt(0).toUpperCase() + provider.slice(1);
 }
 
-// ─── BROWSER HISTORY ───
 function pushHistoryState(conversationId = null) {
   const url = conversationId ? `?chat=${encodeURIComponent(conversationId)}` : window.location.pathname;
   history.pushState({ conversationId }, "", url);
@@ -1019,89 +1088,31 @@ window.addEventListener("popstate", (event) => {
     chatHistory = [];
     topbarTitle.textContent = "New Chat";
     renderWelcome();
-    renderConversationList(cachedConversations);
-  }
+    renderConversationList(cachedConversations);  }
 });
 
-// ─── SUGGESTIONS ───
-const SUGGESTION_POOL = [
-  "Build a Python FastAPI app", "Debug my code", "Explain how AI works",
-  "Generate HTML page", "Write a SQL query", "Set up Docker",
-  "Explain async/await", "Linux terminal tips", "Write a bash script",
-  "Optimise database queries", "Create a REST API", "Explain recursion",
-  "Regex help", "Write unit tests", "Explain machine learning",
-  "Set up CI/CD pipeline", "Compare React vs Vue", "Explain WebSockets",
-];
-
-function randomSuggestions(n = 6) {
-  const pool = [...SUGGESTION_POOL];
-  const out = [];
-  while (out.length < n && pool.length) {
-    const i = Math.floor(Math.random() * pool.length);
-    out.push(pool.splice(i, 1)[0]);
-  }
-  return out;
-}
-
-// ─── WELCOME SCREEN ───
-function renderWelcome() {
-  chatContainer.innerHTML = "";
-  const welcome = document.createElement("div");
-  welcome.className = "welcome";
-  welcome.id = "welcome-screen";
-  welcome.innerHTML = `<h1>What can I help with?</h1><p>Ask anything — code, ideas, explanations, or just a chat.</p>`;
-  const pills = document.createElement("div");
-  pills.className = "suggestions";
-  randomSuggestions().forEach(text => {
-    const btn = document.createElement("button");
-    btn.className = "suggestion-btn";
-    btn.textContent = text;
-    btn.type = "button";
-    btn.onclick = () => { messageInput.value = text; autoResize(); handleSendStopClick(); };
-    pills.appendChild(btn);
-  });
-  welcome.appendChild(pills);
-  chatContainer.appendChild(welcome);
-}
-
-// ─── FIX #3: SIDEBAR COLLAPSE/EXPAND (DESKTOP) ───
 function isMobile() { return window.innerWidth <= 768; }
 
 function updateSidebarUI() {
   if (isMobile()) {
-    // Mobile: sidebar uses open/close overlay, never collapsed class
     sidebar.classList.remove("collapsed");
     expandSidebarBtn.classList.remove("visible");
   } else {
-    // Desktop: toggle collapsed class
     const isCollapsed = sidebar.classList.contains("collapsed");
     expandSidebarBtn.classList.toggle("visible", isCollapsed);
   }
 }
 
-collapseSidebarBtn.addEventListener("click", () => {
-  sidebar.classList.add("collapsed");
-  updateSidebarUI();
-});
+collapseSidebarBtn.addEventListener("click", () => { sidebar.classList.add("collapsed"); updateSidebarUI(); });
+expandSidebarBtn.addEventListener("click", () => { sidebar.classList.remove("collapsed"); updateSidebarUI(); });
 
-expandSidebarBtn.addEventListener("click", () => {
-  sidebar.classList.remove("collapsed");
-  updateSidebarUI();
-});
-
-// Handle resize: reset sidebar state appropriately
 window.addEventListener("resize", () => {
-  if (isMobile()) {
-    sidebar.classList.remove("collapsed");
-    closeSidebar();
-  }
+  if (isMobile()) { sidebar.classList.remove("collapsed"); closeSidebar(); }
   updateSidebarUI();
 });
 
-// Initialize sidebar UI on load
 updateSidebarUI();
 
-// ─── MOBILE SIDEBAR DRAWER ───
 function openSidebar() { sidebar.classList.add("open"); overlay.classList.add("active"); }
 function closeSidebar() { sidebar.classList.remove("open"); overlay.classList.remove("active"); }
 
@@ -1110,17 +1121,16 @@ document.getElementById("hamburger").addEventListener("click", () => {
 });
 overlay.addEventListener("click", closeSidebar);
 
-// ─── TEXTAREA AUTO-RESIZE ───
 function autoResize() {
   messageInput.style.height = "auto";
   messageInput.style.height = Math.min(messageInput.scrollHeight, 200) + "px";
 }
 messageInput.addEventListener("input", autoResize);
 
-// ─── MODELS ───
 async function loadModels() {
   try {
-    const res = await fetch("/models");
+    const API_BASE = `${window.location.origin}`;
+    const res = await fetch(`${API_BASE}/models`);
     const data = await res.json();
     modelSelect.innerHTML = "";
     (data.models || []).forEach(m => {
@@ -1128,19 +1138,13 @@ async function loadModels() {
       opt.value = m;
       opt.textContent = formatModelName(m);
       modelSelect.appendChild(opt);
-    });
-  } catch (e) { console.error("Failed to load models:", e); }
+    });  } catch (e) { console.error("Failed to load models:", e); }
 }
 
-// FIX #4: Cancel active stream when model is changed
 modelSelect.addEventListener("change", () => {
-  if (isStreaming) {
-    console.log("Model changed during streaming - cancelling active stream");
-    cancelActiveStream();
-  }
+  if (isStreaming) { cancelActiveStream(); }
 });
 
-// ─── VOICES ───
 function populateVoices() {
   allVoices = speechSynthesis.getVoices();
   voiceSelect.innerHTML = '<option value="">Default</option>';
@@ -1153,14 +1157,11 @@ function populateVoices() {
   const saved = localStorage.getItem("abm_voice");
   if (saved) voiceSelect.value = saved;
 }
-if (speechSynthesis.onvoiceschanged !== undefined) {
-  speechSynthesis.onvoiceschanged = populateVoices;
-}
+if (speechSynthesis.onvoiceschanged !== undefined) { speechSynthesis.onvoiceschanged = populateVoices; }
 
-// ─── CONVERSATION LIST ───
 async function loadConversations() {
   try {
-    const res = await fetch("/conversations");
+    const res = await fetch(`${API_BASE}/conversations`);
     const data = await res.json();
     cachedConversations = data.conversations || [];
   } catch (e) { cachedConversations = []; }
@@ -1173,7 +1174,7 @@ function renderConversationList(convs) {
   const filtered = query ? convs.filter(c => c.title?.toLowerCase().includes(query)) : convs;
 
   if (!filtered.length) {
-    conversationList.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;padding:16px 8px;text-align:center;">No conversations yet</div>`;
+    conversationList.innerHTML = `<div style="color:var(--text-muted);font-size:0.8rem;padding:16px 8px;text-align:center;">No conversations yet</div>`;
     return;
   }
 
@@ -1187,7 +1188,6 @@ function renderConversationList(convs) {
     else if (d >= yesterday) groups["Yesterday"].push(c);
     else groups["Earlier"].push(c);
   });
-
   Object.entries(groups).forEach(([label, items]) => {
     if (!items.length) return;
     const gl = document.createElement("div");
@@ -1204,7 +1204,7 @@ function renderConversationList(convs) {
       const del = document.createElement("button");
       del.className = "delete-btn";
       del.type = "button";
-      del.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+      del.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M6 2L10 14M2 6L14 10" stroke="currentColor" stroke-width="2"/></svg>`;
       del.onclick = async (e) => { 
         e.stopPropagation(); 
         if (conv.id === currentConversationId) cancelActiveStream();
@@ -1224,11 +1224,14 @@ function renderConversationList(convs) {
 
 document.getElementById("search-input").addEventListener("input", () => renderConversationList(cachedConversations));
 
-// ─── CONVERSATION CRUD ───
 async function createConversation() {
   cancelActiveStream();
+  // CLEAR THE CHAT CONTAINER FIRST
+  chatContainer.innerHTML = "";
+  chatHistory = [];
+  currentConversationId = null;
   try {
-    const res = await fetch("/conversations", {
+    const res = await fetch(`${API_BASE}/conversations`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "New chat" })
@@ -1237,8 +1240,10 @@ async function createConversation() {
     currentConversationId = data.conversation.id;
     topbarTitle.textContent = data.conversation.title || "New Chat";
     pushHistoryState(currentConversationId);
-  } catch (e) { currentConversationId = null; }
-  chatHistory = [];
+  } catch (e) {
+    currentConversationId = null;
+  }
+  // NOW SHOW WELCOME SCREEN
   renderWelcome();
   resetScrollLock();
   await loadConversations();
@@ -1247,13 +1252,13 @@ async function createConversation() {
 async function loadConversation(id, pushState = true) {
   currentConversationId = id;
   try {
-    const res = await fetch(`/conversations/${id}`);
+    const res = await fetch(`${API_BASE}/conversations/${id}`);
     const conv = await res.json();
     topbarTitle.textContent = conv.conversation.title || "New Chat";
   } catch (e) { topbarTitle.textContent = "New Chat"; }
 
   try {
-    const res = await fetch(`/conversations/${id}/messages`);
+    const res = await fetch(`${API_BASE}/conversations/${id}/messages`);
     const data = await res.json();
     chatHistory = data.messages || [];
     chatContainer.innerHTML = "";
@@ -1267,18 +1272,15 @@ async function loadConversation(id, pushState = true) {
 }
 
 async function deleteConversation(id) {
-  try { await fetch(`/conversations/${id}`, { method: "DELETE" }); } catch (e) {}
+  try { await fetch(`${API_BASE}/conversations/${id}`, { method: "DELETE" }); } catch (e) {}
   if (currentConversationId === id) {
-    currentConversationId = null;
-    chatHistory = [];
-    topbarTitle.textContent = "New Chat";
-    renderWelcome();
+    currentConversationId = null; chatHistory = [];
+    topbarTitle.textContent = "New Chat"; renderWelcome();
     history.replaceState(null, "", window.location.pathname);
   }
   await loadConversations();
 }
 
-// ─── CODE BLOCK ENHANCEMENT ───
 function enhanceCodeBlocks(containerElement) {
   const pres = containerElement.querySelectorAll("pre");
   pres.forEach(pre => {
@@ -1291,8 +1293,7 @@ function enhanceCodeBlocks(containerElement) {
     copyBtn.textContent = "Copy";
     copyBtn.onclick = (e) => {
       e.stopPropagation();
-      const code = pre.querySelector("code")?.textContent || pre.textContent;
-      navigator.clipboard.writeText(code).then(() => {
+      const code = pre.querySelector("code")?.textContent || pre.textContent;      navigator.clipboard.writeText(code).then(() => {
         copyBtn.textContent = "✓ Copied";
         setTimeout(() => copyBtn.textContent = "Copy", 1500);
       }).catch(() => {
@@ -1306,7 +1307,6 @@ function enhanceCodeBlocks(containerElement) {
   });
 }
 
-// ─── RENDER BOT MESSAGE ───
 function renderBotMessage(div, text, modelId, actionsElement = null) {
   const actions = actionsElement || div.querySelector(".message-actions");
   div.innerHTML = marked.parse(text);
@@ -1322,7 +1322,41 @@ function renderBotMessage(div, text, modelId, actionsElement = null) {
   tag.textContent = modelId ? formatModelName(modelId) : "";
 }
 
-// ─── ADD MESSAGE ───
+// Simple welcome screen shown when there are no messages.
+function renderWelcome() {
+  // CLEAR ANY PREVIOUS CONTENT
+  chatContainer.innerHTML = "";
+  // If a welcome screen already exists, do nothing.
+  if (document.getElementById('welcome-screen')) return;
+  const welcomeDiv = document.createElement('div');
+  welcomeDiv.id = 'welcome-screen';
+  welcomeDiv.className = 'welcome';
+  welcomeDiv.innerHTML = `
+    <h1>Welcome to ABM Chat</h1>
+    <p>Start a new conversation by typing a message below or selecting a previous chat.</p>
+  `;
+
+  // Add suggestion pills back
+  const suggestionsDiv = document.createElement('div');
+  suggestionsDiv.className = 'suggestions';
+  const suggestions = [
+    "Explain quantum computing",
+    "Write a Python script",
+    "Give me a workout plan",
+    "Summarize a topic"
+  ];
+  suggestions.forEach(text => {
+    const btn = document.createElement('button');
+    btn.className = 'suggestion-btn';
+    btn.textContent = text;
+    btn.onclick = () => { messageInput.value = text; handleSendStopClick(); };
+    suggestionsDiv.appendChild(btn);
+  });
+  welcomeDiv.appendChild(suggestionsDiv);
+  chatContainer.appendChild(welcomeDiv);
+  scrollToBottom(false);
+}
+
 function addMessage(text, sender, animate = true, modelId = null) {
   const welcome = document.getElementById("welcome-screen");
   if (welcome) welcome.remove();
@@ -1343,8 +1377,7 @@ function addMessage(text, sender, animate = true, modelId = null) {
     btnCopyAll.onclick = () => {
       const rawContent = btnCopyAll.dataset.rawContent || text;
       navigator.clipboard.writeText(rawContent).then(() => {
-        btnCopyAll.classList.add("copied");
-        btnCopyAll.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M13 4L6 11L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Copied!`;
+        btnCopyAll.classList.add("copied");        btnCopyAll.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M13 4L6 11L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Copied!`;
         setTimeout(() => {
           btnCopyAll.classList.remove("copied");
           btnCopyAll.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M3 11V3.5C3 2.67 3.67 2 4.5 2H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Copy`;
@@ -1376,7 +1409,6 @@ function updateCopyButtonContent(div, rawText) {
   if (copyBtn) copyBtn.dataset.rawContent = rawText;
 }
 
-// ─── STREAMING STATE MANAGEMENT ───
 function setStreamingState(streaming) {
   isStreaming = streaming;
   if (streaming) {
@@ -1384,6 +1416,7 @@ function setStreamingState(streaming) {
     sendStopButton.classList.add("stop-mode");
     sendStopButton.setAttribute("aria-label", "Stop generating");
     messageInput.disabled = true;
+    if (typingIndicator) typingIndicator.style.display = "flex";
   } else {
     sendStopButton.classList.remove("stop-mode");
     sendStopButton.classList.add("send-mode");
@@ -1391,25 +1424,21 @@ function setStreamingState(streaming) {
     sendStopButton.disabled = false;
     messageInput.disabled = false;
     messageInput.focus();
+    if (typingIndicator) typingIndicator.style.display = "none";
   }
 }
-
-// FIX #4: Enhanced safe stream cancellation
 function cancelActiveStream() {
   if (currentAbortController) {
     currentAbortController.abort();
     currentAbortController = null;
   }
-  // Force reset regardless of whether abort triggered finally
-  if (isStreaming) {
-    setStreamingState(false);
-  }
+  if (isStreaming) { setStreamingState(false); }
   sendDebounceLock = false;
 }
 
-// ─── STREAMING WITH ROBUST CLEANUP ───
 async function streamBotReply(userMessage, conversationId, model, memory) {
   const botDiv = addMessage("", "bot", true, model);
+  botDiv.classList.add('streaming');
   const actions = botDiv.querySelector(".message-actions");
   let fullText = "";
 
@@ -1417,22 +1446,24 @@ async function streamBotReply(userMessage, conversationId, model, memory) {
   const { signal } = currentAbortController;
 
   setStreamingState(true);
-  resetScrollLock(); // Reset scroll lock when new response starts
+  resetScrollLock();
 
   let reader = null;
 
   try {
-    const response = await fetch("/chat/stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: userMessage,
-        conversation_id: conversationId,
-        model: model,
-        memory: memory
-      }),
+    const response = await fetch(`${API_BASE}/chat/stream`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: userMessage, conversation_id: conversationId, model: model, memory: memory }),
       signal
     });
+
+    if (response.status === 429) {
+      const errorData = await response.json();
+      addMessage(`⚠ Rate limit exceeded. Please wait ${errorData.retry_after || 60} seconds.`, "bot");
+      sendStopButton.disabled = true; messageInput.disabled = true;
+      setTimeout(() => { sendStopButton.disabled = false; messageInput.disabled = false; messageInput.focus(); }, (errorData.retry_after || 60) * 1000);
+      return;
+    }
 
     if (!response.ok) throw new Error(`Server error: ${response.status}`);
 
@@ -1444,8 +1475,7 @@ async function streamBotReply(userMessage, conversationId, model, memory) {
       const { done, value } = await reader.read();
       if (done) break;
       
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split("\n\n");
+      buffer += decoder.decode(value, { stream: true });      const parts = buffer.split("\n\n");
       buffer = parts.pop() || "";
       
       for (const part of parts) {
@@ -1457,6 +1487,7 @@ async function streamBotReply(userMessage, conversationId, model, memory) {
             fullText += lines[i];
             if (i < lines.length - 1) fullText += '\n';
           }
+          if (typingIndicator) typingIndicator.style.display = "none";
           renderBotMessage(botDiv, fullText, model, actions);
           updateCopyButtonContent(botDiv, fullText);
           scrollToBottom(true);
@@ -1465,60 +1496,42 @@ async function streamBotReply(userMessage, conversationId, model, memory) {
     }
   } catch (err) {
     if (err.name === "AbortError") {
-      console.log("Stream cancelled by user");
       if (fullText) {
         fullText += "\n\n*[Generation stopped]*";
         renderBotMessage(botDiv, fullText, model, actions);
         updateCopyButtonContent(botDiv, fullText);
       }
     } else {
-      console.error("Streaming error:", err);
       fullText += "\n\n⚠ Error during generation.";
       renderBotMessage(botDiv, fullText, model, actions);
       updateCopyButtonContent(botDiv, fullText);
     }
   } finally {
-    // FIX #4: Explicitly release reader lock before resetting state
-    // This prevents NVIDIA API streams from holding connections open
-    try {
-      if (reader) {
-        await reader.cancel();
-        reader.releaseLock();
-      }
-    } catch (e) {
-      // Ignore cleanup errors
-    }
-    
+    try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch (e) {}
     currentAbortController = null;
+    if (typingIndicator) typingIndicator.style.display = "none";
+    botDiv.classList.remove('streaming');
     setStreamingState(false);
     sendDebounceLock = false;
     scrollToBottom(true);
   }
-
   return fullText;
 }
 
-// ─── UNIFIED SEND/STOP HANDLER ───
 function handleSendStopClick() {
-  if (isStreaming) {
-    cancelActiveStream();
-  } else {
-    sendMessage(false);
-  }
+  if (isStreaming) { cancelActiveStream(); } else { sendMessage(false); }
 }
 
-// ─── SEND MESSAGE ───
 async function sendMessage(isRetry = false) {
   if (sendDebounceLock || isStreaming) return;
-  
-  const message = isRetry 
+    const message = isRetry 
     ? (chatHistory.length >= 2 ? chatHistory[chatHistory.length - 2].content : "") 
     : messageInput.value.trim();
     
   if (!message) return;
 
   sendDebounceLock = true;
-  resetScrollLock(); // Reset scroll lock when user sends
+  resetScrollLock();
 
   if (!isRetry) {
     addMessage(message, "user");
@@ -1527,9 +1540,7 @@ async function sendMessage(isRetry = false) {
   } else {
     const lastBot = chatContainer.querySelector(".message.bot:last-of-type");
     if (lastBot) lastBot.remove();
-    if (chatHistory.length >= 1 && chatHistory[chatHistory.length - 1].role === "assistant") {
-      chatHistory.pop();
-    }
+    if (chatHistory.length >= 1 && chatHistory[chatHistory.length - 1].role === "assistant") { chatHistory.pop(); }
   }
 
   const useStreaming = streamingToggle.checked;
@@ -1543,7 +1554,7 @@ async function sendMessage(isRetry = false) {
       chatHistory.push({ role: "assistant", content: fullReply });
 
       try {
-        const res = await fetch(`/conversations/${currentConversationId}`);
+        const res = await fetch(`${API_BASE}/conversations/${currentConversationId}`);
         const conv = await res.json();
         topbarTitle.textContent = conv.conversation.title || "New Chat";
       } catch (e) {}
@@ -1551,19 +1562,20 @@ async function sendMessage(isRetry = false) {
       if (!isRetry && chatHistory.length === 2) pushHistoryState(currentConversationId);
       loadConversations();
     } else {
-      sendStopButton.disabled = true;
-      messageInput.disabled = true;
+      sendStopButton.disabled = true; messageInput.disabled = true;
       
-      const res = await fetch("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: message,
-          conversation_id: currentConversationId,
-          model: model,
-          memory: useMemory
-        })
+    const res = await fetch(`${API_BASE}/chat`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: message, conversation_id: currentConversationId, model: model, memory: useMemory })
       });
+      
+      if (res.status === 429) {
+        const errorData = await res.json();
+        addMessage(`⚠ Rate limit exceeded. Please wait ${errorData.retry_after || 60} seconds.`, "bot");
+        sendStopButton.disabled = true; messageInput.disabled = true;
+        setTimeout(() => { sendStopButton.disabled = false; messageInput.disabled = false; messageInput.focus(); }, (errorData.retry_after || 60) * 1000);        return;
+      }
+      
       const data = await res.json();
       currentConversationId = data.conversation_id;
       const reply = data.reply || "No response";
@@ -1577,26 +1589,19 @@ async function sendMessage(isRetry = false) {
       loadConversations();
     }
   } catch (err) {
-    console.error("Send error:", err);
     addMessage("⚠ Error connecting to the server.", "bot");
   } finally {
     if (!isStreaming) {
-      sendStopButton.disabled = false;
-      messageInput.disabled = false;
-      messageInput.focus();
-      sendDebounceLock = false;
+      sendStopButton.disabled = false; messageInput.disabled = false;
+      messageInput.focus(); sendDebounceLock = false;
     }
   }
 }
 
-// ─── EVENT BINDINGS ───
 sendStopButton.addEventListener("click", handleSendStopClick);
 
 messageInput.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) { 
-    e.preventDefault(); 
-    handleSendStopClick(); 
-  }
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendStopClick(); }
 });
 
 document.getElementById("new-chat-btn").addEventListener("click", async () => {
@@ -1605,27 +1610,70 @@ document.getElementById("new-chat-btn").addEventListener("click", async () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && isStreaming) {
-    // Optional: auto-cancel when tab hidden
-  }
+  if (document.hidden && isStreaming) { /* Optional: auto-cancel */ }
 });
 
 window.addEventListener("beforeunload", (e) => {
-  if (isStreaming) {
-    e.preventDefault();
-    e.returnValue = "";
-  }
+  if (isStreaming) { e.preventDefault(); e.returnValue = ""; }
 });
 
-// ─── INITIALIZATION ───
 window.addEventListener("DOMContentLoaded", () => {
   loadModels();
   loadConversations();
   renderWelcome();
   populateVoices();
-  updateSidebarUI();
+  updateSidebarUI();  document.body.classList.add('loaded');
+  
+  const bgToggle = document.getElementById('bg-settings-toggle');
+  const bgPanel = document.getElementById('bg-settings-panel');
+  const bgContainer = document.getElementById('animated-bg');
+  const bgOptions = document.querySelectorAll('.bg-option');
+  const opacitySlider = document.getElementById('bg-opacity');
+  const speedSlider = document.getElementById('bg-speed');
+
+  bgToggle.addEventListener('click', (e) => { 
+    e.stopPropagation(); 
+    bgPanel.classList.toggle('visible'); 
+  });
+  
+  document.addEventListener('click', (e) => {
+    if (!bgPanel.contains(e.target) && e.target !== bgToggle) {
+      bgPanel.classList.remove('visible');
+    }
+  });
+  
+  bgPanel.addEventListener('click', (e) => e.stopPropagation());
+
+  bgOptions.forEach(option => {
+    option.addEventListener('click', () => {
+      bgOptions.forEach(o => o.classList.remove('active'));
+      option.classList.add('active');
+      const bgClass = option.dataset.bg;
+      bgContainer.className = 'bg-animated';
+      if (bgClass !== 'none') bgContainer.classList.add(bgClass);
+      localStorage.setItem('abm_bg_style', bgClass);
+    });
+  });
+
+  opacitySlider.addEventListener('input', (e) => {
+    document.documentElement.style.setProperty('--bg-opacity', e.target.value);
+    localStorage.setItem('abm_bg_opacity', e.target.value);
+  });
+
+  speedSlider.addEventListener('input', (e) => {
+    document.documentElement.style.setProperty('--bg-animation-speed', e.target.value + 's');
+    localStorage.setItem('abm_bg_speed', e.target.value);
+  });
+
+  const savedBg = localStorage.getItem('abm_bg_style') || 'bg-gradient-flow';
+  const savedOpacity = localStorage.getItem('abm_bg_opacity') || '0.6';
+  const savedSpeed = localStorage.getItem('abm_bg_speed') || '20';
+  const savedOption = document.querySelector(`[data-bg="${savedBg}"]`);
+  if (savedOption) savedOption.click();
+  opacitySlider.value = savedOpacity;
+  speedSlider.value = savedSpeed;  document.documentElement.style.setProperty('--bg-opacity', savedOpacity);
+  document.documentElement.style.setProperty('--bg-animation-speed', savedSpeed + 's');
 });
 </script>
 </body>
 </html>
-

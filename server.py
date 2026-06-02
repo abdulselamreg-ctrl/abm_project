@@ -2,33 +2,45 @@ from typing import Optional, List
 import sqlite3
 from contextlib import closing, asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+import time
+from typing import Dict
+from fastapi.responses import JSONResponse
+# BaseHTTPMiddleware lives in Starlette, which FastAPI builds upon.
+from starlette.middleware.base import BaseHTTPMiddleware
+from pydantic import validator
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator  # type: ignore
 
-# ─── Safe import of LLM functions ─────────────────────────────────────
+# ─── Safe import of LLM functions (now async) ─────────────────────────
 try:
-    from services.llm import get_llm_reply, stream_llm_reply, get_available_models
+    from services.llm import llm_service, get_available_models, AVAILABLE_MODELS
 except ImportError as e:
     import logging
     logging.basicConfig(level=logging.WARNING)
     logger = logging.getLogger("server")
     logger.error(f"LLM module import failed: {e}")
 
-    def get_llm_reply(*args, **kwargs):
-        return "Error: LLM module not loaded (check services/llm.py)."
+    # Dummy async fallbacks
+    class DummyLLM:
+        async def get_reply_async(self, *args, **kwargs):
+            return "Error: LLM module not loaded."
 
-    def stream_llm_reply(*args, **kwargs):
-        yield "Error: LLM module not loaded."
+        async def stream_reply_async(self, *args, **kwargs):
+            yield "Error: LLM module not loaded."
+            return
 
-    def get_available_models():
-        return []
+        def get_available_models(self):
+            return []
+
+    llm_service = DummyLLM()
+    get_available_models = llm_service.get_available_models
 
 DB_PATH = "chat_history.db"
 MAX_HISTORY_FOR_MODEL = 6
 
-# ─── Database helpers ──────────────────────────────────────────────────
+# ─── Database helpers (unchanged) ──────────────────────────────────────
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -58,13 +70,67 @@ def create_tables():
         """)
         conn.commit()
 
-# ─── Lifespan context manager (replaces deprecated @app.on_event) ──────
+# ─── Lifespan context manager ─────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
     yield
 
+# Simple rate limiting middleware (100 RPM per IP)
+class SimpleRateLimiterMiddleware(BaseHTTPMiddleware):
+    def __init__(self, app, limit: int = 100, period: int = 60):
+        super().__init__(app)
+        self.limit = limit
+        self.period = period
+        self.ip_requests: Dict[str, List[float]] = {}
+    
+    async def dispatch(self, request: Request, call_next):
+        ip = request.client.host
+        now = time.time()
+        # For localhost, allow higher rate limits (1000 RPM)
+        is_localhost = request.client.host in ['127.0.0.1', 'localhost', '::1']
+        effective_limit = 1000 if is_localhost else self.limit
+        
+        # Check rate limit
+        timestamps = self.ip_requests.get(ip, [])
+        # Remove old timestamps
+        timestamps = [t for t in timestamps if now - t < self.period]
+        self.ip_requests[ip] = timestamps
+        if len(timestamps) >= effective_limit:
+            retry_after = int(self.period - (now - timestamps[0])) if timestamps else 60
+            return JSONResponse(
+                status_code=429, 
+                content={
+                    "error": "Rate limit exceeded", 
+                    "retry_after": max(1, retry_after),
+                    "message": f"Too many requests. Please try again in {max(1, retry_after)} seconds."
+                }
+            )
+        # Add current timestamp
+        timestamps.append(now)
+        # Proceed with the request processing by calling the next middleware / endpoint
+        response = await call_next(request)
+        return response
+# Initialize FastAPI app with lifespan handling
 app = FastAPI(lifespan=lifespan)
+
+# ─── CORS middleware ───────────────────────────────────────────────────────
+# Allow the frontend (served from a different origin/port) to call the API.
+# In development we permit all origins; adjust for production as needed.
+from fastapi.middleware.cors import CORSMiddleware
+# Add CORS middleware to allow requests from the frontend (different origin/port)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Rate limiting middleware (keeps previous configuration)
+app.add_middleware(SimpleRateLimiterMiddleware, limit=100, period=60)
+
+# Serve static frontend files
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
 
 class ChatMessage(BaseModel):
@@ -79,10 +145,29 @@ class ChatRequest(BaseModel):
     title: Optional[str] = None
     memory: bool = True
 
+    # Validation: message non‑empty and max 4000 characters; model must be allowed.
+    @field_validator("message")
+    @classmethod
+    def message_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Message cannot be empty.")
+        if len(v) > 4000:
+            raise ValueError("Message exceeds maximum length of 4000 characters.")
+        return v
+
+    @field_validator("model")
+    @classmethod
+    def model_allowed(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if v not in AVAILABLE_MODELS:
+            raise ValueError(f"Model '{v}' is not permitted.")
+        return v
+
 class CreateConversationRequest(BaseModel):
     title: Optional[str] = None
 
-# ─── Conversation helpers ──────────────────────────────────────────────
+# ─── Conversation helpers (unchanged) ──────────────────────────────────
 def row_to_conversation(row):
     return {
         "id": row["id"],
@@ -99,9 +184,10 @@ def row_to_message(row):
         "content": row["content"],
         "created_at": row["created_at"],
     }
-
 def generate_conversation_title(user_message: str) -> str:
+    # Clean up whitespace and truncate to 60 characters for a concise title
     cleaned = " ".join(user_message.strip().split())
+    return cleaned[:60] if cleaned else "New chat"
     return cleaned[:60] if cleaned else "New chat"
 
 def create_conversation(title: Optional[str] = None) -> int:
@@ -144,6 +230,13 @@ def add_message(conversation_id: int, role: str, content: str):
         conn.commit()
 
 def get_conversation_messages(conversation_id: int, limit: Optional[int] = None):
+    """Fetch messages for a conversation.
+
+    If ``limit`` is provided we retrieve the most recent ``limit`` messages
+    (ordered descending) and then reverse them so the caller receives the
+    messages in chronological order. Otherwise we return all messages ordered
+    by ascending ``id`` (chronological order).
+    """
     with closing(get_db_connection()) as conn:
         if limit:
             rows = conn.execute(
@@ -158,9 +251,10 @@ def get_conversation_messages(conversation_id: int, limit: Optional[int] = None)
             ).fetchall()
         return [row_to_message(r) for r in rows]
 
-def get_recent_history_for_model(conversation_id: int, limit: int = MAX_HISTORY_FOR_MODEL) -> List[ChatMessage]:
+def get_recent_history_for_model(conversation_id: int, limit: int = MAX_HISTORY_FOR_MODEL) -> List[dict]:
     msgs = get_conversation_messages(conversation_id, limit=limit)
-    return [ChatMessage(role=m["role"], content=m["content"]) for m in msgs]
+    # Return as plain dicts for the LLM service
+    return [{"role": m["role"], "content": m["content"]} for m in msgs]
 
 # ─── Endpoints ─────────────────────────────────────────────────────────
 @app.get("/")
@@ -169,7 +263,15 @@ def home():
 
 @app.get("/models")
 def models():
-    return {"models": get_available_models()}
+    """Return the list of available model identifiers.
+    If the LLM service failed to load, return an empty list instead of
+    propagating the exception, preventing a 500 Internal Server Error.
+    """
+    try:
+        return {"models": get_available_models()}
+    except Exception:
+        # Fallback – no models available
+        return {"models": []}
 
 @app.get("/conversations")
 def list_conversations():
@@ -211,7 +313,14 @@ def delete_conversation(conversation_id: int):
     return {"success": True, "deleted_conversation_id": conversation_id}
 
 @app.post("/chat")
-def chat(request: ChatRequest):
+async def chat(request: ChatRequest):      # <-- now async
+    """Handle a single‑turn chat request.
+
+    The endpoint forwards the request to :meth:`LLMService.get_reply_async` using
+    the new routing signature. ``request.model`` is interpreted as an *explicit*
+    model override, matching the ``explicit_model`` parameter introduced in the
+    service.
+    """
     user_message = request.message.strip()
     if not user_message:
         return {"reply": "Please type a message."}
@@ -225,14 +334,14 @@ def chat(request: ChatRequest):
 
     maybe_update_conversation_title(conversation_id, user_message)
 
-    history = []
+    history: List[dict] = []
     if request.memory:
         history = get_recent_history_for_model(conversation_id, limit=MAX_HISTORY_FOR_MODEL)
 
     add_message(conversation_id, "user", user_message)
 
     try:
-        reply = get_llm_reply(
+        reply = await llm_service.get_reply_async(
             user_message=user_message,
             model_name=request.model,
             history=history,
@@ -277,14 +386,13 @@ async def chat_stream(request: ChatRequest):
     async def generate():
         full_reply = ""
         try:
-            for token in stream_llm_reply(
+            async for token in llm_service.stream_reply_async(
                 user_message=user_message,
                 model_name=request.model,
                 history=history,
             ):
-                # Keep the original token (with real newlines) for the database
                 full_reply += token
-                # Escape newlines for the SSE stream so data lines are not broken
+                # Escape newlines for SSE
                 safe_token = token.replace("\n", "\\n")
                 yield f"data: {safe_token}\n\n"
         except Exception as e:

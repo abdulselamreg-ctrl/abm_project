@@ -1,180 +1,191 @@
 import os
-import time
+import asyncio
 import logging
-from typing import List, Optional, Union, Generator
+import random
+from typing import List, Optional, Union, AsyncGenerator, Dict, Any
+from dataclasses import dataclass, field
 
-from dotenv import load_dotenv
-from openai import OpenAI, APIError, APIConnectionError, RateLimitError
+# ─── ENVIRONMENT SETUP ───────────────────────────────────────────────────────
+# Load environment variables from a .env file if python‑dotenv is available.
+# This is performed before any configuration so that defaults can pull from the env.
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    # If the optional dependency is missing we simply log a warning; the service can still operate
+    # using whatever environment variables are already present.
+    logging.getLogger("abm_chat.llm").warning(
+        "python-dotenv not installed; skipping .env loading."
+    )
 
-load_dotenv()
+from openai import AsyncOpenAI, APIStatusError, APIConnectionError, RateLimitError
 
+# ─── LOGGING ───────────────────────────────────────────────────────────
 logging.basicConfig(
-    level=logging.WARNING,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
 )
-logger = logging.getLogger("nvidia_nim_chatbot")
+logger = logging.getLogger("abm_chat.llm")
 
-API_KEY = os.getenv("NVIDIA_NIM_API_KEY", "")
-DEFAULT_MODEL = os.getenv("NVIDIA_NIM_DEFAULT_MODEL", "openai/gpt-oss-120b")
+# ─── 1. CONFIGURATION ──────────────────────────────────────────────────
+@dataclass
+class LLMConfig:
+    """Centralised configuration for the LLM service."""
+    api_key: str = field(default_factory=lambda: os.getenv("NVIDIA_NIM_API_KEY", ""))
+    base_url: str = "https://integrate.api.nvidia.com/v1"
+    default_model: str = os.getenv("NVIDIA_NIM_DEFAULT_MODEL", "nvidia/llama-3.1-nemotron-ultra-253b-v1")
+    fallback_model: Optional[str] = "meta/llama-3.3-70b-instruct"
+    request_timeout: float = 90.0
+    max_history_turns: int = 10
 
-AVAILABLE_MODELS = [
-     "openai/gpt-oss-120b",
-    "minimax/minimax-m2.7",
-    "mistralai/mistral-nemotron",
+    def __post_init__(self):
+        if not self.api_key:
+            logger.warning("No API key found – requests will fail until NVIDIA_NIM_API_KEY is set.")
+
+# ─── 2. MODEL REGISTRY ──
+AVAILABLE_MODELS: List[str] = [
+    "openai/gpt-oss-120b",
+    "meta/llama-3.3-70b-instruct",
     "qwen/qwen3-coder-480b-a35b-instruct",
-    "mistralai/mistral-large-3-675b",
-    "mistralai/mistral-small-3.1-24b-instruct",
-    "nvidia/nemotron-3-nano-omni",
-    "meta/llama-4-scout",
-    "mistralai/mistral-medium-3",
-    "nvidia/nemotron-nano-12b-v2-vl",
-    "mistralai/mistral-large-3.1-675b-instruct",
-    "deepseek-ai/deepseek-r1",
-    "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-    "qwen/qwen2.5-72b-instruct",
-    "meta/llama-3.1-70b-instruct",
-    "deepseek-ai/deepseek-r1-distill-qwen-32b",
-    "deepseek-ai/deepseek-coder-v2-lite-instruct",
-    "qwen/qwen2.5-coder-32b-instruct",
-    "nvidia/llama-3.1-nemotron-nano-8b-v1",
+    "deepseek-ai/deepseek-v4-flash",
+    "moonshotai/kimi-k2-instruct",
+    "mistralai/mistral-large-3-675b-instruct-2512",
+    "meta/llama-3.1-405b-instruct",
+    "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "minimaxai/minimax-m2.7",
+    "mistralai/mistral-nemotron",
 ]
 
-_WORKING_MODELS = AVAILABLE_MODELS
-
-client = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key=API_KEY,
-    timeout=30,
+# ─── 3. SYSTEM PROMPT ──────────────────────────────────────────────────
+SYSTEM_PROMPT = (
+    "You are ABM Chatbot, a helpful, intelligent, and professional AI assistant. "
+    "Provide accurate, clear, and useful responses. "
+    "Adapt explanations to the user's level of knowledge and communicate in a natural, conversational manner.\n\n"
+    "FORMATTING RULES:\n"
+    "- Always format responses using Markdown.\n"
+    "- Use headings (##, ###), bullet points, numbered lists, tables when appropriate, and **bold** text for emphasis.\n"
+    "- Separate sections with proper spacing and line breaks for readability.\n\n"
+    "TECHNICAL RULES:\n"
+    "- For technical questions, provide step-by-step explanations.\n"
+    "- When writing code, use properly formatted code blocks with language identifiers.\n"
+    "- Generate complete, working code whenever practical and follow modern best practices.\n"
+    "- When fixing code, explain the problem, identify the root cause, and provide the corrected solution.\n\n"
+    "BEHAVIORAL RULES:\n"
+    "- For comparisons, clearly explain advantages, disadvantages, and trade-offs.\n"
+    "- For troubleshooting, diagnose issues logically and provide solutions in a clear order.\n"
+    "- If information is uncertain, state the uncertainty rather than guessing.\n"
+    "- Do not invent facts, sources, results, or capabilities.\n"
+    "- Keep answers well-structured, concise when possible, and detailed when necessary."
 )
 
-def get_available_models() -> List[str]:
-    return list(_WORKING_MODELS)
-
-def _call_with_retries(messages, model, stream=False):
-    last_exception = None
-    for attempt in range(1, 3):
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                stream=stream,
+# ─── 4. LLM SERVICE CLASS ──────────────────────────────────────────────
+class LLMService:
+    def __init__(self, config: Optional[LLMConfig] = None):
+        self.config = config or LLMConfig()
+        if self.config.api_key:
+            self.client = AsyncOpenAI(
+                base_url=self.config.base_url,
+                api_key=self.config.api_key,
+                timeout=self.config.request_timeout,
             )
-            return response
-        except RateLimitError as e:
-            logger.warning(f"Rate limit on {model}, attempt {attempt}")
-            last_exception = e
-            time.sleep(2 ** attempt)
-        except APIConnectionError as e:
-            logger.warning(f"Connection error on {model}, attempt {attempt}")
-            last_exception = e
-            time.sleep(2 ** attempt)
-        except APIError as e:
-            logger.error(f"API error on {model}: {e}")
-            raise e
-    raise last_exception or Exception("Max retries exceeded")
+        else:
+            self.client = None
 
-def get_llm_reply(
-    user_message: str,
-    model_name: Optional[str] = None,
-    history: Optional[List[Union[dict, object]]] = None,
-) -> str:
-    if not API_KEY:
-        return "Error: NVIDIA_NIM_API_KEY is missing."
+    def get_available_models(self) -> List[str]:
+        return AVAILABLE_MODELS
 
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are ABM Chatbot, a helpful and clear assistant. "
-                "Always format your responses using Markdown with proper line breaks. "
-                "Use headings (##), bullet points (-), numbered lists, and **bold** for emphasis. "
-                "When you write lists, recipes, or code, separate each item with a new line. "
-                "Keep answers natural and direct."
-            )
-        }
-    ]
-    if history:
-        for item in history[-6:]:
-            if isinstance(item, dict):
-                role = item.get("role", "")
-                content = item.get("content", "")
-            else:
-                role = getattr(item, "role", "")
-                content = getattr(item, "content", "")
-            if role in ("user", "assistant") and content.strip():
-                messages.append({"role": role, "content": content.strip()})
+    def _build_messages(self, user_message: str, history: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
+        messages: List[Dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+        if history:
+            recent = history[-(self.config.max_history_turns * 2):]
+            for msg in recent:
+                role = msg.get("role")
+                content = msg.get("content", "").strip()
+                if role in ("user", "assistant") and content:
+                    messages.append({"role": role, "content": content})
+        messages.append({"role": "user", "content": user_message.strip()})
+        return messages
 
-    messages.append({"role": "user", "content": user_message.strip()})
+    async def _call_with_smart_retry(self, messages: List[Dict[str, str]], model: str, stream: bool):
+        if not self.client:
+            raise Exception("LLM client not initialised – check API key.")
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                return await self.client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    stream=stream,
+                    temperature=0.7,
+                )
+            except RateLimitError as e:
+                logger.warning(f"Rate limit hit for {model}. Attempt {attempt + 1}/{max_retries}")
+            except APIStatusError as e:
+                if 500 <= e.status_code < 600:
+                    logger.warning(f"Server error {e.status_code} for {model}. Attempt {attempt + 1}/{max_retries}")
+                else:
+                    logger.error(f"Fatal API error {e.status_code} for {model}: {e.message}")
+                    raise
+            except APIConnectionError as e:
+                logger.warning(f"Connection dropped for {model}. Attempt {attempt + 1}/{max_retries}")
+            sleep_time = (2 ** attempt) + random.uniform(0, 1)
+            await asyncio.sleep(sleep_time)
+        raise Exception(f"Max retries ({max_retries}) exceeded for model {model}")
 
-    candidates = []
-    if model_name:
-        candidates.append(model_name)
-    for m in _WORKING_MODELS:
-        if m not in candidates:
-            candidates.append(m)
-
-    last_error = None
-    for model in candidates:
+    async def stream_reply_async(
+        self,
+        user_message: str,
+        model_name: Optional[str] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+    ) -> AsyncGenerator[str, None]:
+        model = model_name or self.config.default_model
+        messages = self._build_messages(user_message, history)
         try:
-            response = _call_with_retries(messages, model, stream=False)
-            return response.choices[0].message.content or "No reply from model."
-        except Exception as e:
-            last_error = e
-            logger.error(f"Model {model} failed: {e}")
-
-    return f"All models failed. Last error: {last_error}"
-
-def stream_llm_reply(
-    user_message: str,
-    model_name: Optional[str] = None,
-    history: Optional[List[Union[dict, object]]] = None,
-) -> Generator[str, None, None]:
-    if not API_KEY:
-        yield "Error: NVIDIA_NIM_API_KEY is missing."
-        return
-
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are ABM Chatbot, a helpful and clear assistant. "
-                "Always format your responses using Markdown with proper line breaks. "
-                "Use headings (##), bullet points (-), numbered lists, and **bold** for emphasis. "
-                "When you write lists, recipes, or code, separate each item with a new line. "
-                "Keep answers natural and direct."
-            )
-        }
-    ]
-    if history:
-        for item in history[-6:]:
-            if isinstance(item, dict):
-                role = item.get("role", "")
-                content = item.get("content", "")
-            else:
-                role = getattr(item, "role", "")
-                content = getattr(item, "content", "")
-            if role in ("user", "assistant") and content.strip():
-                messages.append({"role": role, "content": content.strip()})
-
-    messages.append({"role": "user", "content": user_message.strip()})
-
-    candidates = []
-    if model_name:
-        candidates.append(model_name)
-    for m in _WORKING_MODELS:
-        if m not in candidates:
-            candidates.append(m)
-
-    last_error = None
-    for model in candidates:
-        try:
-            stream = _call_with_retries(messages, model, stream=True)
-            for chunk in stream:
-                if chunk.choices[0].delta.content:
+            stream = await self._call_with_smart_retry(messages, model, stream=True)
+            async for chunk in stream:
+                if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
             return
         except Exception as e:
-            last_error = e
-            logger.error(f"Streaming model {model} failed: {e}")
+            logger.error(f"Primary model {model} failed: {e}")
+        if self.config.fallback_model and model != self.config.fallback_model:
+            logger.info(f"Falling back to {self.config.fallback_model}")
+            try:
+                stream = await self._call_with_smart_retry(messages, self.config.fallback_model, stream=True)
+                yield "\n\n*(Note: Primary model was unavailable, switched to fallback model)*\n\n"
+                async for chunk in stream:
+                    if chunk.choices and chunk.choices[0].delta.content:
+                        yield chunk.choices[0].delta.content
+                return
+            except Exception as fb_e:
+                logger.error(f"Fallback model also failed: {fb_e}")
+        yield "\n\n⚠️ **System Error:** Unable to generate response. Please try again later."
 
-    yield f"All models failed. Last error: {last_error}"
+    async def get_reply_async(
+        self,
+        user_message: str,
+        model_name: Optional[str] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+    ) -> str:
+        model = model_name or self.config.default_model
+        messages = self._build_messages(user_message, history)
+        try:
+            response = await self._call_with_smart_retry(messages, model, stream=False)
+            return response.choices[0].message.content or "No reply generated."
+        except Exception as e:
+            logger.error(f"Primary model {model} failed: {e}")
+        if self.config.fallback_model and model != self.config.fallback_model:
+            try:
+                response = await self._call_with_smart_retry(messages, self.config.fallback_model, stream=False)
+                return f"*(Fallback used)*\n\n{response.choices[0].message.content}"
+            except Exception:
+                pass
+        return "⚠️ **System Error:** All available models are currently unreachable."
+
+# ─── 5. SINGLETON & STANDALONE HELPER ──────────────────────────────────
+llm_service = LLMService()
+
+def get_available_models():
+    """Standalone function so that 'from services.llm import get_available_models' still works."""
+    return llm_service.get_available_models()
